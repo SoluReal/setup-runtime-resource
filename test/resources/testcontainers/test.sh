@@ -11,6 +11,62 @@ if [[ "${TESTCONTAINERS_ROOTLESS:-}" == "true" ]]; then
   command -v dockerd && { echo "dockerd should not be installed in rootless mode"; exit 1; } || true
 fi
 
+echo "=== registry login retries and startup failure logging ==="
+# Subshells with a fake docker: a real registry can't be made to time out on demand.
+login_with_fake_docker() (
+  export DOCKER_LOGIN_1_REGISTRY=registry.test DOCKER_LOGIN_1_USERNAME=user DOCKER_LOGIN_1_PASSWORD=secret
+  unset DOCKER_LOGIN_2_REGISTRY
+  attempts="$(mktemp)"
+  sleep() { :; }
+  docker() {
+    [[ "$(cat)" == "secret" ]] || { echo "password missing on stdin"; return 1; }
+    echo x >> "$attempts"
+    (( $(wc -l < "$attempts") >= SUCCEED_ON )) || { echo "Error: $LOGIN_ERROR" >&2; return 1; }
+  }
+  login_docker_registries 2>&1 || echo "login status=failed"
+  echo "attempts=$(wc -l < "$attempts" | tr -d ' ')"
+)
+
+output="$(SUCCEED_ON=3 LOGIN_ERROR="TLS handshake timeout" login_with_fake_docker)"
+echo "$output" | assert_contains "attempt 2/5"
+echo "$output" | assert_contains "Logged in to registry.test"
+echo "$output" | assert_contains "attempts=3"
+echo "$output" | assert_not_contains "status=failed"
+
+output="$(SUCCEED_ON=99 LOGIN_ERROR="TLS handshake timeout" login_with_fake_docker)"
+echo "$output" | assert_contains "Failed to log in to registry.test after 5 attempt(s): Error: TLS handshake timeout"
+echo "$output" | assert_contains "status=failed"
+
+output="$(SUCCEED_ON=99 LOGIN_ERROR="invalid username/password" login_with_fake_docker)"
+echo "$output" | assert_contains "attempts=1"
+echo "$output" | assert_contains "status=failed"
+
+# In the background: `set -e` is ignored in a command followed by `||`, and startup steps rely on it.
+startup_log="$(mktemp)"
+(
+  set -e
+  failing_step() { false; echo "continued after an error"; }
+  passing_step() { :; }
+  INITIALIZE_CALLBACKS=(passing_step failing_step)
+  run_initialize_callbacks
+  echo "task script ran"
+) > "$startup_log" 2>&1 &
+startup_status=0
+wait "$!" || startup_status=$?
+[[ "$startup_status" == 1 ]] || { echo "startup should fail with 1, got $startup_status"; exit 1; }
+assert_contains "Startup step(s) failed: failing_step." < "$startup_log"
+assert_not_contains "continued after an error" < "$startup_log"
+assert_not_contains "task script ran" < "$startup_log"
+
+output="$(
+  docker() { echo "Copying blob 123" >&2; }
+  load_cached_image /dev/null 2>&1
+  docker() { echo "Copying blob 123" >&2; echo "Error: unexpected EOF" >&2; return 1; }
+  load_cached_image "$(mktemp)" 2>&1
+)"
+echo "$output" | assert_not_contains "Copying blob"
+echo "$output" | assert_contains "discarding it: Error: unexpected EOF"
+
 echo "=== docker build and run ==="
 cd "$(mktemp -d)"
 echo "FROM alpine" > Dockerfile
