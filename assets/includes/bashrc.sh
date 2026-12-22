@@ -187,6 +187,5 @@ if [[ ! -f /tmp/runtime-prep-applied ]]; then
 
   register_initialize_callback log_cached_dirs
 
-  # No `|| ...` here: that would switch off `set -e` inside every callback.
   run_initialize_callbacks
 fi
