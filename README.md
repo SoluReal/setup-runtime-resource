@@ -206,7 +206,7 @@ jobs:
 
 Numbering starts at `1` and must be contiguous; the first missing `DOCKER_LOGIN_<n>_REGISTRY`
 stops the loop. Logins run for both dockerd and rootless podman (via the `podman-docker` shim),
-and complete before your task's own script starts executing. A failed login is tried up to 5 times with
+and complete before your task's own script starts executing. A failed login is tried up to 3 times with
 increasing pauses, unless the registry rejects the credentials. If no `DOCKER_LOGIN_*` params are
 set, this is a no-op.
 

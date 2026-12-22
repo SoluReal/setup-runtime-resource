@@ -28,13 +28,13 @@ login_with_fake_docker() (
 )
 
 output="$(SUCCEED_ON=3 LOGIN_ERROR="TLS handshake timeout" login_with_fake_docker)"
-echo "$output" | assert_contains "attempt 2/5"
+echo "$output" | assert_contains "attempt 2/3"
 echo "$output" | assert_contains "Logged in to registry.test"
 echo "$output" | assert_contains "attempts=3"
 echo "$output" | assert_not_contains "status=failed"
 
 output="$(SUCCEED_ON=99 LOGIN_ERROR="TLS handshake timeout" login_with_fake_docker)"
-echo "$output" | assert_contains "Failed to log in to registry.test after 5 attempt(s): Error: TLS handshake timeout"
+echo "$output" | assert_contains "Failed to log in to registry.test after 3 attempt(s): Error: TLS handshake timeout"
 echo "$output" | assert_contains "status=failed"
 
 output="$(SUCCEED_ON=99 LOGIN_ERROR="invalid username/password" login_with_fake_docker)"

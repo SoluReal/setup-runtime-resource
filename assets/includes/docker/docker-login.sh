@@ -1,6 +1,6 @@
 #!/bin/bash
 
-DOCKER_LOGIN_ATTEMPTS=5
+DOCKER_LOGIN_ATTEMPTS=3
 
 function login_docker_registry() {
   local registry="$1" username="$2" password="$3"
