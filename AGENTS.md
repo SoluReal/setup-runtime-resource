@@ -29,7 +29,8 @@ TEST="maven gradle" ./build-and-test.sh
   each `test-<name>` job twice (`PARALLEL` jobs at once, default 4) and checks the **second** (warm) run: no
   `Download`/`Pulling` after the marker unless `test.env` sets `DOWNLOADS_ON_WARM_RUN="<why>"`, and one
   `[cache] restore <key> from=local <unit>=N` per key in `test.env`'s `RESTORES_CACHE_DIRECTORIES`. `full` checks the
-  union of all keys and skips the download check.
+  union of all keys and skips the download check. Keys in `OWN_JOB_RESTORES_CACHE_DIRECTORIES` are checked only in the
+  test's own job, for a cache the merged `full` image doesn't have.
 - Locally `test/pipeline.sh --no-rootless` sets `rootless: false` (no user namespaces, so dockerd) and
   `--debian-proxy` adds the apt-cacher; `testcontainers/test.sh` runs its rootless-only checks when
   `TESTCONTAINERS_ROOTLESS=true`.
@@ -60,6 +61,9 @@ Caching invariants:
   overridden `nvm_cache_dir`), uv's interpreters (`uv/python`) and sdkman's (`sdkman/archives`). sdkman has no setting
   for it, so `includes/sdkman.sh` wraps `__sdkman_download` and links the cached zip into `$SDKMAN_DIR/tmp`, the one
   path its install unzips from: the only symlink in the cache layer.
+- Rust toolchains are cached (`RUSTUP_HOME`) only when no `rust.version` is baked, since rustup has one home.
+- `includes/rust.sh` touches the checkout: cargo judges freshness by mtime, and a cached build dir would pass an older
+  checkout for unchanged.
 - `create_m2_dir` writes settings.xml to both `~/.m2` and `$MAVEN_USER_HOME`; keep both.
 - pnpm's store var is `npm_config_store_dir` (`PNPM_STORE_PATH` does nothing).
 - The `hook` runs before `bashrc.sh` is appended to `.bashrc`, so no plugin (or cache) is active in it.

@@ -11,6 +11,8 @@ export NVM_RUNTIME_DIR="$RUNTIME_DIR/nvm"
 export GOLANG_RUNTIME_DIR="$RUNTIME_DIR/golang"
 export UV_RUNTIME_DIR="$RUNTIME_DIR/uv"
 export COREPACK_HOME_DIR="$RUNTIME_DIR/corepack"
+export RUSTUP_RUNTIME_DIR="$RUNTIME_DIR/rustup"
+export CARGO_RUNTIME_DIR="$RUNTIME_DIR/cargo"
 export RUNTIME_USER="runtime"
 export RUNTIME_UID=1000
 export RUNTIME_HOME="/home/$RUNTIME_USER"
@@ -36,6 +38,7 @@ function runtime_is_requested_in_source() {
     node) [[ -n "$nodejs_version" ]] ;;
     python) [[ -n "$python_version" || "$uv_enabled" = "true" ]] ;;
     golang) [[ -n "$golang_version" ]] ;;
+    rust) [[ -n "$rust_version" || -n "$rust_components" || "$rustup_enabled" = "true" ]] ;;
     *) return 1 ;;
   esac
 }
@@ -48,6 +51,8 @@ function runtime_dependencies() {
     # nvm downloads node with curl when a task installs one itself.
     nvm) echo "libstdc++6 libatomic1 build-essential $([[ "$nvm_enabled" = "true" ]] && echo curl)" ;;
     golang) echo "curl build-essential" ;;
+    # rustc links with the system toolchain.
+    rust) echo "build-essential" ;;
   esac
 }
 
@@ -68,6 +73,7 @@ function group_color() {
     node) printf '\033[0;35m' ;;
     golang) printf '\033[0;34m' ;;
     python) printf '\033[0;32m' ;;
+    rust) printf '\033[0;33m' ;;
     *) printf '\033[0;37m' ;;
   esac
 }
