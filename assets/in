@@ -40,6 +40,9 @@ eval "$(jq -r '.source as $s | {
   python_version: ($s.python.version // ""),
   uv_enabled: ($s.uv.enabled // false),
   golang_version: ($s.golang.version // ""),
+  rust_version: ($s.rust.version // ""),
+  rust_components: ($s.rust.components // [] | join(",")),
+  rustup_enabled: ($s.rustup.enabled // false),
   debian_proxy: ($s.debian_proxy // ""),
   minimal_image: ($s.minimal_image // false),
   dependency_download_retries: ($s.dependency_download_retries // 0)
@@ -53,6 +56,7 @@ dependencies="
   $(runtime_dependencies sdkman)
   $(runtime_dependencies nvm)
   $(runtime_dependencies golang)
+  $(runtime_dependencies rust)
   $(testcontainers_get_dependencies)
 "
 dependencies=$(echo "$dependencies" | tr -s ' ' '\n' | sort -u | tr '\n' ' ' | xargs)

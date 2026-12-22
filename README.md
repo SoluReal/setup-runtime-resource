@@ -82,6 +82,9 @@ The resource `source` configuration supports the following options:
 | `python.version`              | The Python version to install with [uv](#python), e.g. `3.12` (latest patch) or `3.12.2`.                                 | `""`    |
 | `uv.enabled`                  | Install [uv](#python) without a Python, so a task picks one with `.python-version`.                                       | `false` |
 | `golang.version`              | The Go version to install.                                                                                                | `""`    |
+| `rustup.enabled`              | Install [rustup](#rust) without a toolchain, so `rust-toolchain.toml` picks one.                                          | `false` |
+| `rust.version`                | The Rust toolchain to install with [rustup](#rust), e.g. `1.100.1` or `stable`.                                           | `""`    |
+| `rust.components`             | Extra components for `rust.version`, e.g. `[clippy, rustfmt]`.                                                            | `[]`    |
 | `nvm.enabled`                 | Enable NVM.                                                                                                               | `false` |
 | `nodejs.version`              | The Node.js version to install via NVM.                                                                                   | `""`    |
 | `nodejs.yarn.version`         | The Yarn version to install.                                                                                              | `""`    |
@@ -328,6 +331,41 @@ jobs:
               uv run pytest
 ```
 
+## Rust
+
+With `rustup.enabled`, your project picks the Rust version in a `rust-toolchain.toml`, and rustup installs it the first
+time you run `cargo`:
+
+```yaml
+resources:
+  - name: setup-runtime
+    type: setup-runtime-resource
+    source:
+      rustup:
+        enabled: true
+```
+
+```toml
+# rust-toolchain.toml
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+```
+
+Toolchains are kept in the task cache and installed once per worker, so a floating channel (`stable`, `nightly`) stays at
+what that worker first installed; pin a version to keep workers equal.
+
+Alternatively, `rust.version` bakes a toolchain (rustup's `minimal` profile plus `rust.components`) into the image. A
+`rust-toolchain.toml` still wins, but a different version named there is downloaded on every build.
+
+Crates and intermediate build output are cached; your binaries stay in `./target`. Caching build output needs Rust 1.91
+or newer. Because cargo decides what to rebuild by file timestamps, when the task's working directory holds a
+Cargo project the resource touches all files in it at task start, so your own crates are always compiled and dependencies
+are reused.
+
+Cargo's `config.toml` and credentials are taken from the image (e.g. written by your `hook`) at every task start, and
+credentials are removed from the cache when the task ends.
+
 ## Gradle
 
 Gradle can be either installed at resource gathering time or at runtime using the gradlew wrapper.
@@ -383,6 +421,8 @@ caches:
 | SDKMAN | `$CACHE_DIRECTORY/sdkman-archives`: the archives `sdk install` fetches, so a `.sdkmanrc` version is not downloaded again |
 | nvm | `$CACHE_DIRECTORY/nvm-downloads`: the Node.js archives `nvm install` fetches, so a `.nvmrc` version is not downloaded again |
 | uv | `$CACHE_DIRECTORY/uv` (`UV_CACHE_DIR`): the packages `uv pip install` and `uv sync` download, and the interpreter archives `uv python install` fetches (`UV_PYTHON_CACHE_DIR`) |
+| cargo | `$CACHE_DIRECTORY/cargo` (`CARGO_HOME`): downloaded crates; `$CACHE_DIRECTORY/cargo-build` (`CARGO_BUILD_BUILD_DIR`): intermediate build output |
+| rustup | `$CACHE_DIRECTORY/rustup` (`RUSTUP_HOME`): toolchains, only without `rust.version` |
 | Docker images | `$CACHE_DIRECTORY/docker`: the images your task ran, with testcontainers enabled |
 
 The first build on a worker downloads everything; later builds reuse what is already there.

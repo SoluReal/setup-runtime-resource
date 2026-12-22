@@ -42,6 +42,7 @@ start_group sdkman sdkman java
 start_group node nvm node
 start_group python python
 start_group golang golang
+start_group rust rust
 
 failed=0
 while (( ${#group_of[@]} > 0 )); do
@@ -71,7 +72,7 @@ done
 # `in` starts this hook before the dependencies are installed, so the home directory may not exist yet.
 mkdir -p "$chroot_dir$RUNTIME_HOME"
 # Fixed order, as the hooks used to append them, so PATH precedence is unchanged.
-for name in sdkman node python golang; do
+for name in sdkman node python golang rust; do
   if [[ -f "$work_dir/$name.bashrc" ]]; then
     cat "$work_dir/$name.bashrc" >> "$chroot_dir$RUNTIME_HOME/.bashrc"
   fi

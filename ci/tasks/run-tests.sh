@@ -80,7 +80,7 @@ function read_test_env() {
   else
     steps="$name"
     source_test_env "$name"
-    cache_keys="$RESTORES_CACHE_DIRECTORIES"
+    cache_keys="$RESTORES_CACHE_DIRECTORIES $OWN_JOB_RESTORES_CACHE_DIRECTORIES"
     downloads_reason="$DOWNLOADS_ON_WARM_RUN"
   fi
   echo "$steps|$(tr ' ' '\n' <<< "$cache_keys" | awk 'NF && !seen[$0]++' | xargs)|$downloads_reason"
@@ -89,6 +89,7 @@ function read_test_env() {
 function source_test_env() {
   RESTORES_CACHE_DIRECTORIES=""
   DOWNLOADS_ON_WARM_RUN=""
+  OWN_JOB_RESTORES_CACHE_DIRECTORIES=""
   # shellcheck source=/dev/null
   [[ -f "$TESTS_DIR/$1/test.env" ]] && source "$TESTS_DIR/$1/test.env"
   return 0
@@ -96,7 +97,7 @@ function source_test_env() {
 
 # nvm prints this line even when its cached archive is used ("Local cache found" follows).
 function filter_downloads() {
-  grep -E "Download|Pulling" | grep -v "Downloading and installing node"
+  grep -E "Download|Pulling|info: downloading" | grep -v "Downloading and installing node"
 }
 
 function run_test() {
