@@ -55,6 +55,23 @@ function register_initialize_callback() {
   INITIALIZE_CALLBACKS+=("$1")
 }
 
+# Callbacks run in parallel, so other output can follow the error of a failed one: name the failed
+# ones at the end. A failed runtime start must abort the task.
+function run_initialize_callbacks() {
+  local pids=() failed=() cb i
+  for cb in "${INITIALIZE_CALLBACKS[@]}"; do
+    "$cb" &
+    pids+=($!)
+  done
+  for i in "${!pids[@]}"; do
+    wait "${pids[$i]}" || failed+=("${INITIALIZE_CALLBACKS[$i]}")
+  done
+  if (( ${#failed[@]} > 0 )); then
+    error "Startup step(s) failed: ${failed[*]}. The task script did not run; see the errors above."
+    exit 1
+  fi
+}
+
 # Empty $CACHE_DIRECTORY while keeping the directory itself, since Concourse
 # owns the mount point. Only used when caching is switched off entirely.
 function clear_cache_directory() {
@@ -170,22 +187,5 @@ if [[ ! -f /tmp/runtime-prep-applied ]]; then
 
   register_initialize_callback log_cached_dirs
 
-  # Callbacks run in parallel; `wait`'s exit status is the only signal that
-  # one failed, and a failed runtime start must abort the task.
-  _pids=()
-  for cb in "${INITIALIZE_CALLBACKS[@]}"; do
-    "$cb" &
-    _pids+=($!)
-  done
-  _failed=0
-  for _pid in "${_pids[@]}"; do
-    wait "$_pid" || _failed=1
-  done
-  unset _pids _pid
-  if (( _failed )); then
-    unset _failed
-    error "A setup-runtime initialize callback failed - aborting."
-    exit 1
-  fi
-  unset _failed
+  run_initialize_callbacks
 fi

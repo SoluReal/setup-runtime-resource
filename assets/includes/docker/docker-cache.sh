@@ -18,9 +18,11 @@ function load_cached_images() {
 
 function load_cached_image() {
   local cached_file="$1"
+  local output
 
-  if ! docker load < "$cached_file" >/dev/null; then
-    error "Cached image $(basename "$cached_file") is corrupt, discarding it"
+  # podman reports progress on stderr, thousands of lines that bury real errors.
+  if ! output="$(docker load < "$cached_file" 2>&1 >/dev/null)"; then
+    error "Could not load cached image $(basename "$cached_file"), discarding it: $(tail -n 1 <<< "$output")"
     rm -f "$cached_file"
   fi
 }
