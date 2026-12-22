@@ -51,7 +51,6 @@ function runtime_dependencies() {
     # nvm downloads node with curl when a task installs one itself.
     nvm) echo "libstdc++6 libatomic1 build-essential $([[ "$nvm_enabled" = "true" ]] && echo curl)" ;;
     golang) echo "curl build-essential" ;;
-    # rustc links with the system toolchain.
     rust) echo "build-essential" ;;
   esac
 }

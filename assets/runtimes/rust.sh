@@ -34,7 +34,6 @@ if runtime_is_requested_in_source rust; then
     echo "export RUSTUP_HOME=$RUSTUP_RUNTIME_DIR"
     echo "export CARGO_HOME=$CARGO_RUNTIME_DIR"
     echo "export PATH=$CARGO_RUNTIME_DIR/bin:\$PATH"
-    # A baked toolchain lives in RUSTUP_HOME, so only an image without one can move it to the task cache.
     [[ -n "$rust_version" ]] || echo "export CACHE_RUST_TOOLCHAINS=true"
   } >> "$RUNTIME_BASHRC"
 

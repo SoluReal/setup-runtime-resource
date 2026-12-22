@@ -2,19 +2,19 @@ rustc --version | assert_contains "rustc 1.100.1"
 cargo clippy --version | assert_contains "clippy"
 cargo fmt --version | assert_contains "rustfmt"
 
-# Built in place: the second run gets the same checkout, older than the cached artifacts, and must still compile it.
+# On the warm run this checkout is older than the cached build and must still be compiled.
 cd "$PROJECTS/rust"
 output="$(cargo test --locked 2>&1)" || { echo "$output"; exit 1; }
 echo "$output"
 echo "$output" | assert_contains "Compiling rust-demo"
 echo "$output" | assert_contains "test result: ok. 1 passed"
 
-# Only intermediates move to the cache; binaries stay where a task expects them.
 cargo build --locked
 ./target/debug/rust-demo | assert_contains "Hello from Rust 1!"
 
-# Two checkouts of one crate in the same task must not share build output.
-work="$(mktemp -d)"
+# Fixed paths: the build cache is keyed on them.
+work=/tmp/rust-checkouts
+mkdir "$work"
 cp -r . "$work/base"
 cp -r . "$work/change"
 rm -rf "$work/base/target" "$work/change/target"

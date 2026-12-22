@@ -1,5 +1,6 @@
-work="$(mktemp -d)"
-cp -r "$PROJECTS/rust/." "$work"
+# A fixed path: the build cache is keyed on it.
+work=/tmp/rust-toolchain
+cp -r "$PROJECTS/rust" "$work"
 rm -rf "$work/target"
 cd "$work"
 # The version the rust test bakes, so test-full has nothing to download here.
