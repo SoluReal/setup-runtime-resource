@@ -82,9 +82,9 @@ The resource `source` configuration supports the following options:
 | `python.version`              | The Python version to install with [uv](#python), e.g. `3.12` (latest patch) or `3.12.2`.                                 | `""`    |
 | `uv.enabled`                  | Install [uv](#python) without a Python, so a task picks one with `.python-version`.                                       | `false` |
 | `golang.version`              | The Go version to install.                                                                                                | `""`    |
+| `rustup.enabled`              | Install [rustup](#rust) without a toolchain, so `rust-toolchain.toml` picks one.                                          | `false` |
 | `rust.version`                | The Rust toolchain to install with [rustup](#rust), e.g. `1.100.1` or `stable`.                                           | `""`    |
 | `rust.components`             | Extra components for `rust.version`, e.g. `[clippy, rustfmt]`.                                                            | `[]`    |
-| `rustup.enabled`              | Install [rustup](#rust) without a toolchain, so `rust-toolchain.toml` picks one.                                          | `false` |
 | `nvm.enabled`                 | Enable NVM.                                                                                                               | `false` |
 | `nodejs.version`              | The Node.js version to install via NVM.                                                                                   | `""`    |
 | `nodejs.yarn.version`         | The Yarn version to install.                                                                                              | `""`    |
@@ -333,9 +333,8 @@ jobs:
 
 ## Rust
 
-`rust.version` bakes a toolchain (rustup's `minimal` profile plus `rust.components`) into the image. A
-`rust-toolchain.toml` or `rust-toolchain` file in your project is honoured: rustup installs that toolchain the first time
-you run `cargo`.
+With `rustup.enabled`, your project picks the Rust version in a `rust-toolchain.toml`, and rustup installs it the first
+time you run `cargo`:
 
 ```yaml
 resources:
@@ -343,12 +342,21 @@ resources:
     type: setup-runtime-resource
     source:
       rustup:
-        enabled: true # or rust: {version: "1.100.1"}
+        enabled: true
 ```
 
-With `rustup.enabled` alone, toolchains are kept in the task cache and installed once per worker, so a floating channel
-(`stable`, `nightly`) stays at what that worker first installed; pin a version to keep workers equal. With `rust.version`,
-a different version named by the project is downloaded on every build.
+```toml
+# rust-toolchain.toml
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+```
+
+Toolchains are kept in the task cache and installed once per worker, so a floating channel (`stable`, `nightly`) stays at
+what that worker first installed; pin a version to keep workers equal.
+
+Alternatively, `rust.version` bakes a toolchain (rustup's `minimal` profile plus `rust.components`) into the image. A
+`rust-toolchain.toml` still wins, but a different version named there is downloaded on every build.
 
 Crates and intermediate build output are cached; your binaries stay in `./target`. Caching build output needs Rust 1.91
 or newer. Because cargo decides what to rebuild by file timestamps, when the task's working directory holds a
